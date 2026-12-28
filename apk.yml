@@ -2,12 +2,14 @@ name: APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -oq BatteryMonitor.zip
+      - run: unzip -oq BatteryMonitor.zip && cp signing.p12 BatteryMonitor/app/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,7 +18,8 @@ jobs:
         with:
           gradle-version: '8.11.1'
       - run: gradle -p BatteryMonitor assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BatteryMonitor-apk
-          path: BatteryMonitor/app/build/outputs/apk/debug/app-debug.apk
+      - run: |
+          cp BatteryMonitor/app/build/outputs/apk/debug/app-debug.apk BatteryMonitor.apk
+          gh release create "v$GITHUB_RUN_NUMBER" BatteryMonitor.apk --title "Версия $GITHUB_RUN_NUMBER" --notes "Сборка $GITHUB_RUN_NUMBER" --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
